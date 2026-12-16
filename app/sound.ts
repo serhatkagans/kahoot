@@ -1,4 +1,5 @@
 // Kahoot sesleri: arka plan müzikleri dışında ses dosyası yoktur, notalar Web Audio ile üretilir. Sessize alma tercihi bu tarayıcıda saklanır.
+import {base} from './client';
 const key='kahoot-ses';
 let ctx:AudioContext|undefined,mode:string|null=null,muted=false;
 try{muted=localStorage.getItem(key)==='0';}catch{}
@@ -12,7 +13,7 @@ export const sfx={join:()=>seq([660,880],.07,.12,.08),start:()=>seq([392,523,659
 fanfare:()=>{note(523,.6,.3);note(659,2.2,.3);for(let t=3;t<4.15;t+=.07)note(180,t,.06,.06,'square');[523,523,523,659,784,659,784,1047].forEach((f,i)=>note(f,4.2+i*.14,.4,.13));}};
 // Arka plan müziği (yalnız tahtada): bekleme salonunda lobi.mp3, soru sırasında soru.mp3 döngüde çalar;
 // sorunun son 10 saniyesinde geri-sayim.mp3 çalar. O parçada gong 10.15. saniyede vurur: parça, gong süre bitiminde vuracak yerden başlatılır.
-const tracks={lobby:{src:'/muzik/lobi.mp3',loop:true},think:{src:'/muzik/soru.mp3',loop:true},count:{src:'/muzik/geri-sayim.mp3',loop:false}};
+const tracks={lobby:{src:base+'/muzik/lobi.mp3',loop:true},think:{src:base+'/muzik/soru.mp3',loop:true},count:{src:base+'/muzik/geri-sayim.mp3',loop:false}};
 type Track=keyof typeof tracks;
 const GONG=10.15,players:Partial<Record<Track,HTMLAudioElement>>={};
 let retry:(()=>void)|undefined,countStart=0;
