@@ -3,7 +3,7 @@ import {useEffect,useState} from 'react';
 import QRCode from 'qrcode';
 import {AVATARS,type LiveView} from '../lib/live';
 import {isOpinion,TEXT_TYPES,TYPES} from '../lib/quiz';
-import {isMuted,music,setMuted,sfx} from './sound';
+import {countdown,gong,isMuted,music,setMuted,sfx} from './sound';
 import {api,base,deviceToken,imageUrl} from './client';
 // Canlı Kahoot ekranı. Öğretmen (secret verilir) ekranını tahtaya yansıtır; öğrenciler kendi cihazından PIN ve takma adla bağlanır.
 // Sorular öğretmenin düğmesiyle ilerler: soru → doğru cevap ve dağılım → ara skor tablosu (yükselenler, seriler) → … → podyum.
@@ -67,14 +67,14 @@ const link=`${typeof location==='undefined'?'':location.origin}${base}/?pin=${pi
 useEffect(()=>{let on=true;if(isHost)QRCode.toDataURL(link,{width:220,margin:2,color:{dark:'#1d0b40',light:'#ffffff'}}).then(u=>{if(on)setQr(u);}).catch(()=>{});return()=>{on=false;};},[link,isHost]);
 // Şıkların açılmasına (intro) ve sorunun kapanmasına (left) kalan saniye: sunucunun bildirdiği süreden bu cihazda geçen süre düşülür.
 const vq=phase==='question'?view?.q:undefined,spent=Math.max(now,got)-got,intro=vq?Math.max(0,vq.intro-spent)/1000:0,left=vq?Math.max(0,Math.min((view?.time??0)*1000,vq.left-spent))/1000:0;
-const opened=!!vq&&!intro,beep=opened&&left>0&&left<=5?Math.ceil(left):0,ok=view?.me?.ok,joined=view?.count??0,at=view?.at;
-// Sesler: tahtada (öğretmen ekranı) müzik çalar; herkes soru, cevap, tablo ve podyum seslerini kendi cihazında duyar.
-useEffect(()=>{if(!phase){music(null);return;}if(isHost)music(phase==='lobby'?'lobby':phase==='question'?'think':null);
+const opened=!!vq&&!intro,last10=opened&&left>0&&left<=10?Math.ceil(left):0,ok=view?.me?.ok,joined=view?.count??0,at=view?.at;
+// Sesler: tahtada (öğretmen ekranı) müzik çalar, sorunun son 10 saniyesinde geri sayım müziği ve süre bitince gong; herkes soru, cevap, tablo ve podyum seslerini kendi cihazında duyar.
+useEffect(()=>{if(!phase){music(null);return;}if(isHost){music(phase==='lobby'?'lobby':phase==='question'?'think':null);if(phase==='reveal')gong();}
 if(phase==='question')sfx.start();else if(phase==='reveal'){if(isHost||ok===null)sfx.reveal();else if(ok)sfx.correct();else sfx.wrong();}else if(phase==='board')sfx.board();else if(phase==='end')sfx.fanfare();},[phase,isHost,at,ok]);
 useEffect(()=>()=>music(null),[]);
 useEffect(()=>{if(isHost&&phase==='lobby'&&joined)sfx.join();},[joined,isHost,phase]);
 useEffect(()=>{if(opened)sfx.open();},[opened]);
-useEffect(()=>{if(beep)sfx.tick();},[beep]);
+useEffect(()=>{if(isHost&&last10)countdown(last10);},[last10,isHost]);
 useEffect(()=>{if(!sure)return;const t=setTimeout(()=>setSure(false),4000);return()=>clearTimeout(t);},[sure]);
 useEffect(()=>{const h=()=>setFull(!!document.fullscreenElement);document.addEventListener('fullscreenchange',h);return()=>document.removeEventListener('fullscreenchange',h);},[]);
 const toggleFull=()=>{if(document.fullscreenElement)void document.exitFullscreen();else void document.querySelector('.live-stage')?.requestFullscreen().catch(()=>{});};
