@@ -58,6 +58,13 @@ test('Lobi kilidi ve oyunu erken bitirme',()=>{
  const g=createLive({pin:pin(),host:'h',label:'',qs},0);joinLive(g,'Elif',A);lockLive(g,true);assert.equal(joinLive(g,'Can',B),'locked');assert.equal(joinLive(g,'Elif',A),'ok','içerideki geri dönebilir');
  lockLive(g,false);assert.equal(joinLive(g,'Can',B),'ok');advanceLive(g,0);assert.ok(endLive(g,1000));assert.equal(g.phase,'end');assert.ok(!endLive(g,1000));assert.equal(viewLive(g,null,true,1000).board.length,2);
 });
+test('Tahtada yalnızca ilk 5 görünür, diğerleri kendi sırasını kendi ekranında görür',()=>{
+ const g=createLive({pin:pin(),host:'h',label:'',qs,intro:0},0),tok=i=>String(i).repeat(32);
+ for(let i=1;i<=8;i++)joinLive(g,`Oyuncu${i}`,tok(i));
+ advanceLive(g,0);for(let i=1;i<=8;i++)answerLive(g,tok(i),i<=4?0:1,i*100);advanceLive(g,20000);
+ assert.equal(g.phase,'board');assert.equal(viewLive(g,null,true,20000).board.length,5);
+ assert.ok(endLive(g,21000));const v=viewLive(g,tok(8),false,21000);assert.equal(v.board.length,5);assert.equal(v.me.rank,8);assert.ok(!v.board.some(r=>r.name==='Oyuncu8'));
+});
 test('Yeni etkileşimli türler ve beyin fırtınası oylaması',()=>{
  const g=createLive({pin:pin(),host:'h',label:'',intro:0,qs:[
   Q({type:'slider',options:[],correct:[],min:0,max:10,step:1,value:5,tolerance:1,unit:'kg',answer:'5 kg'}),

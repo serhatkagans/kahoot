@@ -3,6 +3,7 @@
 // Oyunlar sunucu belleğinde tutulur (tek süreç); sunucu yeniden başlarsa süren oyunlar kapanır. Bağımlılığı yoktur (testler doğrudan içe aktarır).
 import {fold,isOpinion,TEXT_TYPES,type LiveQ} from './quiz.ts';
 export type {LiveQ};
+const TOP=5;
 export type LivePhase='lobby'|'question'|'reveal'|'board'|'end';
 export const AVATARS=['🦊','🐼','🐯','🐸','🐵','🦄','🐙','🐧','🦁','🐨','🐲','🤖'];
 export const TEAMS=[{id:'mor',name:'Mor Takım',color:'#7b2cbf'},{id:'mavi',name:'Mavi Takım',color:'#1368ce'},{id:'yesil',name:'Yeşil Takım',color:'#26890c'},{id:'turuncu',name:'Turuncu Takım',color:'#d96c06'}];
@@ -82,7 +83,8 @@ players:g.phase==='lobby'?list.map(x=>({name:x.name,avatar:x.avatar,team:x.team}
 q:q?{type:q.type,prompt:q.prompt,options:q.options,image:q.image,multi:q.multi,points:q.points,min:q.min,max:q.max,step:q.step,unit:q.unit,lowLabel:q.lowLabel,highLabel:q.highLabel,intro:open?Math.max(0,g.opensAt-now):0,left:open?Math.max(0,g.endsAt-now):0,answered:done.length}:undefined,
 result:shown?{correct:q.correct,answer:q.answer,counts:q.options.map((_,n)=>done.filter(x=>x.answers[g.at]!.pick.includes(n)).length),right:done.filter(x=>x.answers[g.at]!.ok).length,
 wrong:done.filter(x=>x.answers[g.at]!.ok===false).length,missed:list.length-done.length,typed:TEXT_TYPES.includes(q.type)?typed():undefined,values:q.type==='slider'||q.type==='scale'?values():undefined,pins:q.type==='pin'?done.flatMap(x=>x.answers[g.at]!.pin?[{...x.answers[g.at]!.pin!,ok:x.answers[g.at]!.ok}]:[]):undefined,target:q.type==='pin'?{x:q.pinX,y:q.pinY,radius:q.pinRadius}:undefined,number:q.type==='slider'?q.value:undefined,ideas:q.type==='brainstorm'?ideas():undefined}:undefined,
-board:g.phase==='board'?list.slice(0,10).map(row):g.phase==='end'?list.map(row):undefined,
+// Tahtada yalnızca ilk 5 görünür (düşük puanlar herkesin önünde sergilenmesin); her öğrenci kendi sırasını ve puanını yalnızca kendi ekranında (me) görür.
+board:g.phase==='board'||g.phase==='end'?list.slice(0,TOP).map(row):undefined,
 stars:g.phase==='board'?{riser:riser&&{name:riser.name,move:riser.move},fastest:fast&&{name:fast.name,secs:Math.round(fast.answers[g.at]!.ms/100)/10},streak:hot&&{name:hot.name,streak:hot.streak}}:undefined,
 me:p?{id:p.token,name:p.name,avatar:p.avatar,team:p.team,score,rank:(open?p.prev:i)+1,answered:!!a,pick:a?a.pick:null,typed:a?a.typed:null,value:a?a.value:null,pin:a?a.pin:null,vote:p.votes[g.at]??null,ok:!open&&a?a.ok:null,points:!open&&a?a.points:0,streak:open?0:p.streak,move:!open&&g.at>0?p.prev-i:0,
 behind:!open&&above?{name:above.name,gap:above.score-p.score}:null}:undefined};}
